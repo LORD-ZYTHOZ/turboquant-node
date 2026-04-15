@@ -1,108 +1,147 @@
 <div align="center">
 
-# turboquant-node
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0a0a0a,50:1a0d00,100:2a1400&height=200&section=header&text=TURBOQUANT-NODE&fontSize=42&fontColor=ff8800&animation=fadeIn&fontAlignY=38&desc=ICLR%202026%20Vector%20Quantization%20%E2%80%94%20Node.js%20%2F%20Bun%20%2F%20Apple%20Silicon&descAlignY=58&descColor=ffaa44" width="100%"/>
 
-**TurboQuant (ICLR 2026) for Node.js, Bun, and Apple Silicon MLX**
+<br/>
 
-Rust napi-rs bindings for compressed vector search + MLX KV cache compression for Qwen3.
-A real-world case study of integrating TurboQuant into a production multi-agent memory system.
+[![Typing SVG](https://readme-typing-svg.demolab.com?font=JetBrains+Mono&size=15&duration=2600&pause=700&color=FF8800&center=true&vCenter=true&multiline=true&repeat=true&width=800&height=80&lines=%24+bun+run+build+%23+napi-rs+%E2%86%92+turbo-quant-native.darwin-arm64.node;%E2%96%88+ENCODE+768d+%E2%86%92+2545B+TurboCode+%7C+PolarQuant%2BQJL+%E2%96%88;%E2%96%88+SEARCH+4320+concepts+%7C+no+decompression+%7C+faster+%E2%96%88)](https://git.io/typing-svg)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=flat-square)](LICENSE)
-[![Rust](https://img.shields.io/badge/Rust-napi--rs-CE422B?style=flat-square&logo=rust)](rust-bindings/)
-[![Python](https://img.shields.io/badge/Python-MLX-3776AB?style=flat-square&logo=python)](mlx-kv/)
+<br/>
+
+![Rust](https://img.shields.io/badge/Rust-napi--rs-black?style=for-the-badge&logo=rust&logoColor=ff8800&labelColor=000000&color=1a0d00)
+![Node](https://img.shields.io/badge/Node.js%20%2F%20Bun-Runtime-black?style=for-the-badge&logo=bun&logoColor=ff8800&labelColor=000000&color=1a0d00)
+![Python](https://img.shields.io/badge/Python-MLX-black?style=for-the-badge&logo=python&logoColor=ff8800&labelColor=000000&color=1a0d00)
+![ICLR](https://img.shields.io/badge/ICLR-2026-black?style=for-the-badge&logoColor=ffaa44&labelColor=000000&color=2a1400)
+![Apple](https://img.shields.io/badge/Apple%20Silicon-M--series-black?style=for-the-badge&logo=apple&logoColor=ff8800&labelColor=000000&color=1a0d00)
 
 </div>
 
 ---
 
-## What is TurboQuant?
+```
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  🔬  TURBOQUANT (ICLR 2026) — NODE.JS + BUN + APPLE SILICON MLX  🔬        ║
+║                                                                              ║
+║  Rust napi-rs bindings for compressed vector search.                        ║
+║  MLX KV cache compression for Qwen3 — 32k → 128k context on M-series.      ║
+║  Production case study. 7 research findings. 3 bugs found and fixed.        ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+```
+
+<br/>
+
+## > WHAT_IS_TURBOQUANT.exe
 
 [TurboQuant](https://github.com/RecursiveIntell/turbo-quant) is a vector quantization algorithm from Google Research, published at ICLR 2026. It compresses high-dimensional vectors while preserving the inner products needed for similarity search.
 
-The key property: **you compute similarity directly on compressed codes** — no decompression step.
+The key property: **similarity is computed directly on compressed codes — no decompression step.**
 
-Pipeline:
 ```
-Input vector (f32[dim])
-  → Random orthogonal rotation (QR/Haar)      ← decorrelates dimensions
-  → PolarQuant MSE quantization               ← 4–8 bit lossy compression
-  → QJL residual sketch (1-bit per projection) ← corrects norm bias
-  → TurboCode (radii + angle indices + sign bits)
+Input vector  (f32[768])
+  → Random orthogonal rotation     ← QR/Haar — decorrelates dimensions
+  → PolarQuant MSE quantization    ← 4–8 bit lossy compression
+  → QJL residual sketch            ← 1-bit per projection, corrects norm bias
+  → TurboCode (radii + angles + sign bits)
 ```
 
 ---
 
-## This Repo
+## > THIS_REPO.exe
 
-Two things:
+Two production streams — one research writeup:
 
-1. **[`rust-bindings/`](rust-bindings/)** — napi-rs wrapper around the canonical Rust crate.
-   Use it from Node.js or Bun to encode embeddings and run compressed similarity search.
+```
+Stream 1  →  rust-bindings/    napi-rs wrapper for Node.js / Bun
+             Compressed embedding search. No decompression at query time.
 
-2. **[`mlx-kv/`](mlx-kv/)** — Python patches for Qwen3 on Apple Silicon (mlx-lm).
-   Asymmetric KV cache compression (K→6bit, V→4bit) that expands effective context
-   from ~32k to ~128k tokens on M-series Macs without extra RAM.
+Stream 2  →  mlx-kv/           Python patches for Qwen3 on Apple Silicon
+             Asymmetric KV cache (K→6bit, V→4bit). 32k → 128k effective context.
 
-And a full **[research writeup](research/FINDINGS.md)** covering what we found across
-five repos and two production implementation streams.
+Research  →  research/FINDINGS.md   7 findings from 5 repos, 2 implementation streams
+```
+
+Built while integrating TurboQuant into **[Theorex](https://github.com/LORD-ZYTHOZ/Theorex)** — a persistent multi-agent memory system running 4320+ concept embeddings at query time.
 
 ---
 
-## Quick Start — Node.js / Bun
+## > ARCHITECTURE.exe
 
-### Build the native module
+```mermaid
+graph LR
+    subgraph JS["⚡ NODE.JS / BUN"]
+        NQ["NativeQuantizer\n(768, 8, 192, 42n)"]
+        ENC["encode(f32[768])\n→ Buffer 2545B"]
+        EST["innerProductEstimate()\n→ similarity score"]
+    end
+
+    subgraph RUST["🦀 RUST (napi-rs)"]
+        ROT["Orthogonal Rotation\nQR / Haar matrix"]
+        PQ["PolarQuant\nLloyd-Max codebook"]
+        QJL["QJL Residual Sketch\n1-bit projections"]
+        TC["TurboCode\nradii + angles + signs"]
+    end
+
+    subgraph MLX["🍎 APPLE SILICON MLX"]
+        HC["HybridCache\n256-token fp16 window"]
+        CS["Compressed Store\nK→6bit · V→4bit"]
+        QA["Qwen3Attention\nMonkeyPatch forward()"]
+    end
+
+    NQ --> ROT
+    ROT --> PQ
+    PQ --> QJL
+    QJL --> TC
+    TC --> ENC
+    ENC --> EST
+
+    QA --> HC
+    HC --> CS
+
+    style JS fill:#1a0d00,stroke:#ff8800,color:#ff8800
+    style RUST fill:#0d0800,stroke:#ffaa44,color:#ffaa44
+    style MLX fill:#0a0a0a,stroke:#ff6600,color:#ff6600
+```
+
+---
+
+## > QUICKSTART_NODE.exe
 
 ```bash
 cd rust-bindings
 npm install          # or: bun install
-npm run build        # produces turbo-quant-native.darwin-arm64.node (395KB)
+npm run build        # → turbo-quant-native.darwin-arm64.node (395KB)
+# Requires: curl https://sh.rustup.rs | sh
 ```
-
-Requires Rust toolchain: `curl https://sh.rustup.rs | sh`
-
-### Encode embeddings
 
 ```typescript
 import { NativeQuantizer } from "./rust-bindings/index.js";
 
-// Standard config for 768d embeddings (nomic-embed-text, all-MiniLM, etc.)
-// IMPORTANT: seed is baked into stored codes — must match at query time.
+// 768d embeddings — nomic-embed-text, all-MiniLM, etc.
+// seed is baked into stored codes — must match at query time
 const quantizer = new NativeQuantizer(768, 8, 192, 42n);
 
-// Compress an embedding for storage
-const embedding = new Float32Array(768); // your 768d float vector
+// Compress for storage (Postgres BYTEA, Redis, etc.)
+const embedding = new Float32Array(768);
 const code: Buffer = quantizer.encode(embedding);
-// Store `code` as BYTEA in Postgres
 
-// At search time — no decompression needed
-const queryVec = new Float32Array(768); // your query vector
+// Search — no decompression needed
+const queryVec = new Float32Array(768);
 const score: number = quantizer.innerProductEstimate(code, queryVec);
-// Higher = more similar
 ```
 
-### Two-stage search (pre-filter + rerank)
-
-See [`examples/compressed-search.ts`](examples/compressed-search.ts) for the full
-two-stage pattern: TurboQuant inner product pre-filter → cosine rerank on full embeddings.
+### Two-stage search pattern
 
 ```typescript
 import { search } from "./examples/compressed-search.js";
 
+// Pre-filter 200 candidates on compressed codes → rerank top 10 on full embeddings
 const rows = await db`SELECT id, label, compressed_vector, embedding FROM concepts`;
 const results = search(rows, queryEmbedding, { preFilterN: 200, topK: 10 });
 ```
 
-### Backfill existing embeddings
-
-```bash
-THEOREX_PG_HOST=your-pg-host bun examples/backfill.ts
-```
-
-See [`examples/backfill.ts`](examples/backfill.ts).
-
 ---
 
-## Quick Start — Qwen3 MLX KV Cache
+## > QUICKSTART_MLX.exe
 
 ```bash
 cd mlx-kv
@@ -116,107 +155,125 @@ from patches.qwen3_attention import install_caches, patch_qwen3_attention
 
 model, tokenizer = mlx_lm.load("mlx-community/Qwen3-32B-Instruct-4bit")
 
+# 256-token fp16 window + compressed long-term store
 caches = install_caches(model, window_size=256)
 patch_qwen3_attention(model)
+
+# MLX is lazy — ALWAYS warmup before real inference
+_ = mlx_lm.generate(model, tokenizer, prompt="warmup", max_tokens=1)
 
 response = mlx_lm.generate(model, tokenizer, prompt="...", max_tokens=500)
 ```
 
-See [`mlx-kv/README.md`](mlx-kv/README.md) for full instructions including needle tests.
+---
+
+## > BIT_WIDTH_GUIDE.exe
+
+```
+┌─────────────────┬────────┬────────┬─────────────┬──────────────┐
+│  Use Case       │ K bits │ V bits │ Compression │ Quality Loss │
+├─────────────────┼────────┼────────┼─────────────┼──────────────┤
+│  Max quality    │   6    │   4    │     ~4x     │   < 0.5%     │
+│  Sweet spot     │   4    │   3    │     ~6x     │   ~ 1.2%     │
+│  Aggressive     │   3    │   2    │     ~8x     │  noticeable  │
+│  Embed search   │   8    │   —    │     ~1.2x   │   < 0.1%     │
+└─────────────────┴────────┴────────┴─────────────┴──────────────┘
+
+Keys need more bits — exponentially more sensitive to quantization error.
+Values tolerate more loss — attention score weighting dampens errors.
+```
 
 ---
 
-## Bit Width Guide
+## > RESEARCH_FINDINGS.exe
 
-| Use case | K bits | V bits | Approx compression | Quality loss |
-|----------|--------|--------|--------------------|--------------|
-| Max quality | 6 | 4 | ~4x | <0.5% |
-| Sweet spot | 4 | 3 | ~6x | ~1.2% |
-| Aggressive | 3 | 2 | ~8x | noticeable |
+<details>
+<summary><strong>▶ 7 findings from 5 repos and 2 production streams</strong></summary>
 
-Keys need more bits — they're exponentially more sensitive to quantization error.
-Values tolerate more loss because attention score weighting dampens errors.
+**Finding 1 — QJL must target the residual only**
+The PyTorch reference broke because it applied QJL to the full input vector. QJL corrects the norm bias left by PolarQuant — on the full vector it amplifies variance. The RecursiveIntell Rust crate applies it correctly. If your QJL tests fail, check where it's being applied.
 
----
+**Finding 2 — Asymmetric bit allocation is not optional**
+`K→6bit, V→4bit` is the correct split. We found a copy-paste bug where values were quantized at 6-bit. Fixed.
 
-## Key Research Findings
+**Finding 3 — Seed is baked into stored codes**
+The random projection matrix is seeded. Changing the seed invalidates all stored codes. Document it. Never change it without a full backfill.
+
+**Finding 4 — napi6 required for BigInt**
+Default `napi4` doesn't support BigInt. The seed is a `u64` → JS `bigint`. Use `features = ["napi6"]` in `Cargo.toml`.
+
+**Finding 5 — MLX warmup is mandatory**
+MLX uses lazy evaluation. First inference after server start produces garbage. Always send a throwaway prompt before running real tests or accepting traffic.
+
+**Finding 6 — Kernel fusion matters on Apple Silicon**
+Naive sequential ops saturate the memory bus on M-series. The Rust crate fuses rotate → quantize → sketch into one pass. Significantly faster than equivalent TypeScript.
+
+**Finding 7 — Large prefill evicts recent tokens (CRITICAL)**
+If prefill > window size, naive eviction compresses the full chunk including most-recent tokens. Only evict the oldest `excess` tokens; keep newest `window_size` in fp16. This caused 2K needle test failures.
 
 Full writeup: [`research/FINDINGS.md`](research/FINDINGS.md)
 
-**1. QJL must be applied to the RESIDUAL only**
-The PyTorch reference implementation broke because it applied QJL to the full vector.
-QJL corrects the norm bias left by PolarQuant — applied to the full vector it amplifies variance.
-
-**2. Keys need more bits than values**
-`K→6bit, V→4bit` is the correct asymmetric split.
-We found a bug in our initial implementation where values were also quantized at 6-bit.
-
-**3. Seed is baked into stored codes**
-The random projection matrix is seeded. Any code encoded with `seed=42` must be queried
-with a quantizer also created with `seed=42`. Changing the seed invalidates all stored codes.
-
-**4. Kernel fusion matters on Apple Silicon**
-Naive sequential ops saturate the memory bus on M-series chips.
-The napi-rs Rust path is significantly faster than a pure TypeScript equivalent
-because the tight inner loop stays in Rust without crossing the FFI boundary per element.
-
-**5. MLX warmup is mandatory for server use**
-MLX uses lazy evaluation. The first inference request after server start produces
-garbage output — always send a throwaway warmup prompt before running real tests or benchmarks.
+</details>
 
 ---
 
-## Bugs We Found in Production
+## > BUGS_FIXED.exe
 
-Three bugs discovered and fixed during production deployment (see [`mlx-kv/`](mlx-kv/) for full fixes):
-
-| # | Bug | Severity | Where |
-|---|-----|----------|-------|
-| 1 | Large prefill evicts recent tokens — entire chunk compressed, including most-recent tokens | CRITICAL | `cache_manager.py` |
-| 2 | Continuous batching crash — batch dim grows mid-decode, `mx.concatenate` fails | HIGH | `cache_manager.py` + `qwen3_attention.py` |
-| 3 | Values quantized at 6-bit instead of 4-bit | MEDIUM | `cache_manager.py` |
+```
+┌───┬──────────────────────────────────────────────────────────────┬──────────┐
+│ # │ Bug                                                          │ Severity │
+├───┼──────────────────────────────────────────────────────────────┼──────────┤
+│ 1 │ Large prefill evicts recent tokens — compresses too eagerly  │ CRITICAL │
+│ 2 │ Continuous batching crash — batch dim grows mid-decode       │ HIGH     │
+│ 3 │ V-cache quantized at 6-bit instead of 4-bit (copy-paste)     │ MEDIUM   │
+└───┴──────────────────────────────────────────────────────────────┴──────────┘
+```
 
 ---
 
-## Project Structure
+## > PROJECT_STRUCTURE.exe
 
 ```
 turboquant-node/
-├── README.md                  ← you are here
-├── rust-bindings/             ← napi-rs Rust package
-│   ├── src/lib.rs             ← NativeQuantizer struct + encode/estimate methods
-│   ├── Cargo.toml             ← depends on RecursiveIntell/turbo-quant
-│   ├── index.d.ts             ← TypeScript types (auto-generated by napi-rs)
-│   └── index.js               ← platform-aware loader
+├── rust-bindings/              ← napi-rs Rust package
+│   ├── src/lib.rs              ← NativeQuantizer: encode + innerProductEstimate
+│   ├── Cargo.toml              ← depends on RecursiveIntell/turbo-quant
+│   └── index.d.ts              ← TypeScript types (napi-rs generated)
 ├── examples/
-│   ├── compressed-search.ts   ← two-stage pre-filter + rerank pattern
-│   └── backfill.ts            ← re-encode existing embeddings
-├── mlx-kv/                    ← Python/MLX KV cache compression
+│   ├── compressed-search.ts    ← two-stage pre-filter + rerank
+│   └── backfill.ts             ← re-encode existing embeddings
+├── mlx-kv/
 │   ├── patches/
-│   │   ├── cache_manager.py   ← HybridCache (fp16 window + compressed store)
-│   │   ├── qwen3_attention.py ← MonkeyPatch for Qwen3Attention.forward
-│   │   └── quantizers.py      ← Lloyd-Max 4-bit and 6-bit codebooks
+│   │   ├── cache_manager.py    ← HybridCache: fp16 window + compressed store
+│   │   ├── qwen3_attention.py  ← MonkeyPatch for Qwen3Attention.forward
+│   │   └── quantizers.py       ← Lloyd-Max 4-bit + 6-bit codebooks
 │   └── tests/
-│       ├── conftest.py        ← warmup_server fixture
-│       ├── test_cache_manager.py  ← unit tests (all 3 bugs covered)
-│       └── test_needle.py     ← needle-in-a-haystack integration tests
+│       ├── conftest.py         ← warmup_server fixture
+│       ├── test_cache_manager.py   ← unit tests (all 3 bugs covered)
+│       └── test_needle.py      ← needle-in-haystack integration tests
 └── research/
-    └── FINDINGS.md            ← full research writeup
+    └── FINDINGS.md             ← full research writeup
 ```
-
----
-
-## Context
-
-This repo was built while integrating TurboQuant into **[Theorex](https://github.com/LORD-ZYTHOZ/Theorex)**,
-a persistent multi-agent memory system. Stream 1 replaced Theorex's hand-rolled TypeScript
-vector quantizer with the real RecursiveIntell Rust crate. Stream 2 extended Qwen3's
-effective context on our local M-series inference setup.
 
 ---
 
 <div align="center">
 
+<br/>
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│  Built in Sydney · Part of the Theorex multi-agent memory system │
+│  5 repos evaluated · 7 findings · 3 bugs fixed · 1260 tests pass │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+<br/>
+
 MIT License · Built on [RecursiveIntell/turbo-quant](https://github.com/RecursiveIntell/turbo-quant)
+
+<br/>
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:2a1400,50:1a0d00,100:0a0a0a&height=120&section=footer&text=COMPRESS+OR+CRAWL&fontSize=22&fontColor=ff8800&animation=fadeIn&fontAlignY=65" width="100%"/>
 
 </div>
